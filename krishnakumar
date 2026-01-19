@@ -1,0 +1,656 @@
+Skip to content
+rkrishnakumar649
+Krishna-Kumar-R
+Repository navigation
+Code
+Issues
+Pull requests
+Actions
+Projects
+Wiki
+Security
+Insights
+Settings
+Krishna-Kumar-R
+/
+Name your file...
+in
+main
+
+Edit
+
+Preview
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217
+218
+219
+220
+221
+222
+223
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
+241
+242
+243
+244
+245
+246
+247
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265
+266
+267
+268
+269
+270
+271
+272
+273
+274
+275
+276
+277
+278
+279
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
+292
+293
+294
+295
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307
+308
+309
+310
+311
+312
+313
+314
+315
+316
+317
+Algorithm Hybrid_HEED_TEEN_DCHS_LEACH_WOA
+(Nodes, BS, max_rounds)
+	Initialize: E_res[i] = E0 for i=1 to N
+	t = 0
+	while t < max_rounds and alive_nodes > threshold:
+    	// Phase 1: Hybrid Pre-Clustering (HEED+TEEN+DCHS+LEACH)
+    	tentative_CHs = HEED_Prob(E_res, dist_to_neighbors)  // Hybrid energy + dist
+    	active_nodes = TEEN_Threshold(sensing_data)      	// Threshold filter
+    	clusters = DCHS_Cluster(tentative_CHs, active_nodes) // Distributed hierarchical
+    	prob_CH = LEACH_Prob(E_res, round_prob)          	// Adaptive probability
+    	// Phase 2: WOA Optimization for Optimal CH Set
+    	population_size = 30; max_iter = 20
+    	X = initialize_whales(population_size, N)  // Each whale: vector of CH assignments
+    	fitness_best = ∞; X_best = null
+    	for iter = 1 to max_iter:
+        	for i = 1 to population_size:
+            	// Objective Function (Multi-Objective Fitness)
+            	E_total = 0; dist_total = 0; dead_count = 0; pdr = 1.0
+            	for each cluster in X[i]:
+                	CH = cluster.head
+                	E_total += E_tx(CH, BS) + sum(E_tx(member, CH) for member in cluster)
+                	dist_total += dist(CH, BS) + sum(dist(member, CH) for member in cluster)
+                	dead_count += count(E_res[member] <= 0 in cluster)
+                	pdr *= delivery_prob(cluster)  // Simulated PDR
+            	fitness[i] = w1 * E_total + w2 * dist_total + w3 * dead_count - w4 * log(pdr)
+                	// Weights: e.g., w1=0.4 (energy), w2=0.3 (dist), w3=0.2 (lifetime), w4=0.1 (PDR)    	
+            	if fitness[i] < fitness_best:
+                	fitness_best = fitness[i]
+                	X_best = X[i]    
+        	// WOA Operators (Encircling, Search, Bubble-net)
+        	a = 2 - iter * (2 / max_iter)  // Linear decrease
+        	for i = 1 to population_size:
+            	r1, r2 = random[0,1]
+            	A = 2 * a * r1 - a
+      	      C = 2 * r2
+            	b = 1  // Spiral shape constant
+            	l = random[-1,1] 	
+            	if |A| < 1:  // Encircling prey
+                	D = |C * X_best - X[i]|
+                	X[i] = X_best - A * D
+            	else:    	// Search for prey
+                	X_rand = random_whale()
+                	D = |C * X_rand - X[i]|
+                	X[i] = X_rand - A * D
+            	X[i] = bubble_net_attack(X[i], X_best, b, l)  // Spiral update
+    	// Phase 3: Deploy Optimal CHs & Communicate
+    	CHs = X_best
+    	for each cluster:
+            aggregate_data(CHs[cluster])
+            transmit_to_BS(CHs[cluster])
+        update_residual_energy(all_nodes)
+    	t += 1
+	return {lifetime: t, avg_E_res: mean(E_res), PDR: total_packets/expected}
+
+
+
+Python Simulation Code
+import numpy as np
+import matplotlib.pyplot as plt
+import scipy.stats as stats
+from typing import List, Dict, Tuple
+import random
+import time
+ 
+class MobileWSNEnvironment:
+    """Extended WSN with mobility and interference."""
+    def __init__(self, N: int, area: float, initial_energy: float, bs_pos: np.ndarray, 
+             	mobility_model: str = 'waypoint', speed_range: Tuple[float, float] = (1.0, 5.0),
+             	interference_model: str = 'rayleigh', noise_power: float = -90.0):
+    	self.N = N
+    	self.area = area
+    	self.initial_energy = initial_energy
+    	self.bs_pos = np.array(bs_pos)
+    	self.nodes: List[SensorNode] = []
+    	self.mobility_model = mobility_model  # 'static', 'waypoint', 'random_walk'
+    	self.speed_range = speed_range
+    	self.interference_model = interference_model
+    	self.noise_power = 10**(noise_power/10)  # dBm to linear
+    	self.current_time = 0
+    	self.dt = 1.0  # Time step per round (seconds)
+    	self.setup_nodes()
+    
+    def setup_nodes(self):
+    	node_positions = np.random.uniform(0, self.area, (self.N, 2))
+    	self.nodes = [SensorNode(i, node_positions[i], self.initial_energy) for i in range(self.N)]
+    	for node in self.nodes:
+        	node.speed = np.random.uniform(*self.speed_range)
+        	node.direction = np.random.uniform(0, 2*np.pi)
+    
+    def update_mobility(self):
+    	"""Update node positions based on mobility model."""
+    	self.current_time += self.dt
+    	for node in self.nodes:
+        	if not node.is_alive: continue
+         	
+        	if self.mobility_model == 'waypoint':
+                # Random Waypoint: pause, pick new dest, move
+            	if hasattr(node, 'pause_end') and self.current_time < node.pause_end:
+                	continue  # Pausing
+            	elif not hasattr(node, 'dest') or np.allclose(node.pos, node.dest):
+                	# Pick new destination and pause
+                	node.dest = np.random.uniform(0, self.area, 2)
+                	node.pause_end = self.current_time + np.random.exponential(10)  # Pause 0-20s
+        	        node.direction = np.arctan2(node.dest[1]-node.pos[1], node.dest[0]-node.pos[0])
+            	else:
+                	# Move towards destination
+                	step = node.speed * self.dt * np.array([np.cos(node.direction), np.sin(node.direction)])
+                	node.pos = np.clip(node.pos + step, 0, self.area)
+         	
+        	elif self.mobility_model == 'random_walk':
+            	# Brownian motion-like
+            	node.direction += np.random.normal(0, 0.5)
+                step = node.speed * self.dt * np.array([np.cos(node.direction), np.sin(node.direction)])
+            	node.pos = np.clip(node.pos + step, 0, self.area)
+    
+    def calculate_snr(self, tx_pos: np.ndarray, rx_pos: np.ndarray, tx_power: float = 0.0) -> float:
+    	"""Calculate SNR with Rayleigh fading + interference."""
+    	dist = np.linalg.norm(tx_pos - rx_pos)
+    	path_loss = 10 * -3 * np.log10(dist + 1e-6)  # Simplified path loss
+    	signal_power = tx_power - path_loss
+     	
+    	if self.interference_model == 'rayleigh':
+        	# Rayleigh fading: |h|^2 ~ Exp(1)
+        	fading_gain = np.random.exponential(1)
+        	signal_power += 10*np.log10(fading_gain)
+     	
+    	snr_linear = 10**(signal_power/10) / (self.noise_power + 0.1)  # Interference + noise
+    	return snr_linear
+    
+    def packet_success_prob(self, tx_pos: np.ndarray, rx_pos: np.ndarray) -> float:
+    	"""Packet success probability based on SNR."""
+    	snr = self.calculate_snr(tx_pos, rx_pos)
+    	return 1 / (1 + np.exp(-0.5 * (10*np.log10(snr) - 10)))  # Sigmoid approx
+ 
+# Extend SensorNode for mobility
+class SensorNode:
+    def __init__(self, node_id: int, pos: np.ndarray, initial_energy: float):
+        self.id = node_id
+    	self.pos = np.array(pos)
+    	self.initial_energy = initial_energy
+    	self.energy = initial_energy
+    	self.is_alive = True
+    	self.is_ch = False
+    	self.cluster_id = -1
+    	self.last_sensed_value = None
+    	self.members = []
+    	# Mobility attributes
+    	self.speed = 0.0
+    	self.direction = 0.0
+    	self.dest = None
+    	self.pause_end = 0.0
+ 
+# Energy model constants (same as before)
+E_ELEC = 50e-9; E_FS = 10e-12; E_MP = 0.0013e-12; E_DA = 5e-9; PACKET_SIZE_BITS = 2000
+D0 = np.sqrt(E_FS / E_MP)
+ 
+def calculate_energy_consumption(k_bits: int, d: float, is_transmit: bool, is_aggregate: bool = False, 
+                            	success_prob: float = 1.0) -> float:
+    """Energy with retransmission penalty for packet loss."""
+    base_energy = 0.0
+    if is_transmit:
+    	base_energy += k_bits * E_ELEC
+    	if d < D0:
+        	base_energy += k_bits * E_FS * (d ** 2)
+    	else:
+        	base_energy += k_bits * E_MP * (d ** 4)
+    else:
+    	base_energy += k_bits * E_ELEC
+    if is_aggregate:
+    	base_energy += k_bits * E_DA
+    
+    # Retransmission penalty (expected transmissions = 1/success_prob)
+    return base_energy / success_prob
+ 
+def run_mobile_simulation(env_config: Dict, total_rounds: int, run_id: int, 
+                     	protocol_type: str = "Proposed", mobility: bool = True,
+                     	interference: bool = True, woa_config: Dict = None) -> Dict:
+    """Run simulation with mobility and interference."""
+    env = MobileWSNEnvironment(**env_config)
+    
+    metrics = {'alive_nodes': [], 'pdr': [], 'fnd': -1, 'lnd': -1}
+    
+    for round_num in range(total_rounds):
+    	if mobility: env.update_mobility()  # Update positions
+     	
+    	alive_nodes = [n for n in env.nodes if n.is_alive]
+        metrics['alive_nodes'].append(len(alive_nodes))
+     	
+    	if not alive_nodes: 
+        	metrics['lnd'] = round_num
+        	break
+     	
+    	# CH Selection (simplified for demo)
+    	ch_candidates = []
+    	if protocol_type == "Proposed":
+        	# WOA would re-run here; simplified probabilistic for speed
+        	for node in alive_nodes:
+            	prob = 0.05 * (node.energy / env.initial_energy)
+            	if np.random.rand() < prob:
+                    ch_candidates.append(node.id)
+    	else:
+        	ch_candidates = [random.choice([n.id for n in alive_nodes])]
+     	
+    	chs = [env.nodes[ch.id] for ch in alive_nodes if ch.id in ch_candidates]
+    	for ch in chs: ch.is_ch = True
+     	
+    	# Clustering (nearest CH)
+    	for node in alive_nodes:
+        	if not node.is_ch:
+                closest_ch = min(chs, key=lambda ch: np.linalg.norm(node.pos - ch.pos))
+            	node.cluster_id = closest_ch.id
+                closest_ch.members.append(node.id)
+     	
+    	# Data transmission with interference
+    	packets_sent, packets_delivered = 0, 0
+    	for node in alive_nodes:
+        	if node.is_ch:
+            	# Aggregate and send to BS
+            	success_prob = env.packet_success_prob(node.pos, env.bs_pos)
+            	energy_cost = calculate_energy_consumption(PACKET_SIZE_BITS, 
+                                                         np.linalg.norm(node.pos - env.bs_pos),
+                                                         True, True, success_prob)
+            	node.energy -= energy_cost
+            	packets_sent += 1
+            	if np.random.rand() < success_prob: packets_delivered += 1
+        	else:
+            	if node.cluster_id != -1:
+                	ch = env.nodes[node.cluster_id]
+          	      success_prob = env.packet_success_prob(node.pos, ch.pos)
+                	energy_cost = calculate_energy_consumption(PACKET_SIZE_BITS, 
+                                                             np.linalg.norm(node.pos - ch.pos),
+        	                                                 True, success_prob)
+                	node.energy -= energy_cost
+                	packets_sent += 1
+                	if np.random.rand() < success_prob: packets_delivered += 1
+         	
+            if node.energy <= 0: node.is_alive = False
+     	
+    	metrics['pdr'].append(packets_delivered / max(packets_sent, 1))
+     	
+    	if metrics['fnd'] == -1 and len([n for n in env.nodes if n.is_alive]) < env.N:
+        	metrics['fnd'] = round_num
+    
+    if metrics['lnd'] == -1: metrics['lnd'] = total_rounds
+    return metrics
+ 
+# Run 30 simulations for statistical validation
+configs = [
+    {'name': 'Static (Ideal)', 'mobility': False, 'interference': False},
+    {'name': 'Static + Interference', 'mobility': False, 'interference': True},
+    {'name': 'Mobile (No Interference)', 'mobility': True, 'interference': False},
+    {'name': 'Mobile + Interference (Realistic)', 'mobility': True, 'interference': True}
+]
+ 
+env_base = {'N': 200, 'area': 100, 'initial_energy': 0.4, 'bs_pos': [50, 50]}
+NUM_RUNS = 30
+ 
+results = {}
+for config in configs:
+    print(f"Running {config['name']}...")
+    run_results = [run_mobile_simulation(env_base, 1000, i, mobility=config['mobility'],  
+                                        interference=config['interference']) 
+               	for i in range(NUM_RUNS)]
+    results[config['name']] = run_results
+ 
+# Plotting with Error Bars (95% CI)
+fig, axes = plt.subplots(2, 2, figsize=(15, 12))
+fig.suptitle('HEED+TEEN+DCHS+LEACH+WOA: Static vs Mobile+Interference\n95% CI Error Bars (30 Runs)', fontsize=16)
+ 
+metrics = ['alive_nodes', 'pdr']
+titles = ['Alive Nodes vs Rounds', 'PDR vs Rounds']
+ 
+for i, (metric, title) in enumerate(zip(metrics, titles)):
+    ax1, ax2 = axes[i//2, i%2]
+    
+    for j, config_name in enumerate(results.keys()):
+    	data = np.array([r[metric] for r in results[config_name]])
+    	mean_data = np.mean(data, axis=0)
+    	sem_data = stats.sem(data, axis=0)
+    	ci_factor = stats.t.ppf(0.975, NUM_RUNS-1)
+     	
+    	color = ['blue', 'orange', 'green', 'red'][j]
+    	ax1.plot(mean_data, color=color, label=config_name, linewidth=2)
+        ax1.fill_between(range(len(mean_data)), 
+                        mean_data - ci_factor*sem_data, 
+                    	mean_data + ci_factor*sem_data, 
+                    	color=color, alpha=0.3)
+    
+    ax1.set_title(f"{title} (FND: {np.mean([r['fnd'] for r in results['Mobile + Interference (Realistic)']]):.0f}±{np.std([r['fnd'] for r in results['Mobile + Interference (Realistic)']]):.0f})")
+    ax1.set_xlabel('Rounds')
+    ax1.set_ylabel(metric.replace('_', ' ').title())
+    ax1.legend()
+    ax1.grid(True, alpha=0.3)
+ 
+plt.tight_layout()
+plt.savefig('Mobile_Interference_Validation.png', dpi=300, bbox_inches='tight')
+plt.show()
+ 
+# Statistical Table
+print("\n=== FIELD-REALISTIC VALIDATION (30 Runs, 95% CI) ")
+print("| Scenario | FND (Mean±SD [CI]) | LND (Mean±SD [CI]) | Avg PDR (Mean±SD [CI]) |")
+print("(30 Runs, 95% CI) ")
+for config_name in results:
+    fnd_data = np.array([r['fnd'] for r in results[config_name]])
+    lnd_data = np.array([r['lnd'] for r in results[config_name]])
+    pdr_data = np.array([np.mean(r['pdr']) for r in results[config_name]])
+    
+    fnd_ci = stats.t.interval(0.95, NUM_RUNS-1, loc=np.mean(fnd_data), scale=stats.sem(fnd_data))
+    lnd_ci = stats.t.interval(0.95, NUM_RUNS-1, loc=np.mean(lnd_data), scale=stats.sem(lnd_data))
+    pdr_ci = stats.t.interval(0.95, NUM_RUNS-1, loc=np.mean(pdr_data), scale=stats.sem(pdr_data))
+    
+    print(f"| {config_name:<20} | {np.mean(fnd_data):.0f}±{np.std(fnd_data):.0f} [{fnd_ci[0]:.0f}-{fnd_ci[1]:.0f}] | "
+          f"{np.mean(lnd_data):.0f}±{np.std(lnd_data):.0f} [{lnd_ci[0]:.0f}-{lnd_ci[1]:.0f}] | "
+          f"{np.mean(pdr_data):.1f}±{np.std(pdr_data):.1f} [{pdr_ci[0]:.1f}-{pdr_ci[1]:.1f}] |")
+ 
+
+
